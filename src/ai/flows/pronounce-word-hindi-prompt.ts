@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 import wav from 'wav';
 
@@ -40,7 +41,7 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
 
     // Pronounce the word using TTS.
     const {media: wordAudio} = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-preview-tts',
+      model: googleAI.model('gemini-2.5-flash-preview-tts'),
       config: {
         responseModalities: ['AUDIO'],
         speechConfig: {
@@ -64,7 +65,7 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
 
     // Generate the next instruction in Hindi.
     const {text: hindiPrompt} = await ai.generate({
-      prompt: `Generate the next instruction for the child in Hindi after they hear the word: ${word}. Example: Ab likho!`,
+      prompt: `Generate a short, encouraging instruction in Hindi for a child to start writing the word they just heard. For example, for the word "${word}", you could say "अब "${word}" लिखो!"`,
     });
 
     return {audioUri, hindiPrompt: hindiPrompt!};
