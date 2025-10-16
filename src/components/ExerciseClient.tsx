@@ -43,7 +43,8 @@ export function ExerciseClient() {
   const [exerciseState, setExerciseState] =
     useState<ExerciseState>('loading');
   const [currentWord, setCurrentWord] = useState<Word | null>(null);
-  const [audioUri, setAudioUri] = useState<string | null>(null);
+  const [wordAudioUri, setWordAudioUri] = useState<string | null>(null);
+  const [promptAudioUri, setPromptAudioUri] = useState<string | null>(null);
   const [hindiPrompt, setHindiPrompt] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);
@@ -52,8 +53,9 @@ export function ExerciseClient() {
   const [sessionWords, setSessionWords] = useState<Word[]>([]);
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
 
+  const wordAudioRef = useRef<HTMLAudioElement>(null);
+  const promptAudioRef = useRef<HTMLAudioElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
 
   const getWordsForDifficulty = useCallback((level: number) => {
@@ -87,9 +89,10 @@ export function ExerciseClient() {
       if (!word) return;
       setExerciseState('loading');
       try {
-        const { audioUri, hindiPrompt } =
+        const { wordAudioUri, promptAudioUri, hindiPrompt } =
           await pronounceWordAndGenerateHindiPrompt({ word });
-        setAudioUri(audioUri);
+        setWordAudioUri(wordAudioUri);
+        setPromptAudioUri(promptAudioUri);
         setHindiPrompt(hindiPrompt);
         setExerciseState('listening');
       } catch (error) {
@@ -112,18 +115,24 @@ export function ExerciseClient() {
   }, [exerciseState, currentWord, loadWord]);
 
   useEffect(() => {
-    if (exerciseState === 'listening' && audioRef.current && audioUri) {
-      audioRef.current.play().catch((e) => console.error('Audio play failed', e));
+    if (exerciseState === 'listening' && promptAudioRef.current && promptAudioUri) {
+      promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     }
-  }, [exerciseState, audioUri]);
+  }, [exerciseState, promptAudioUri]);
 
   const handleListenAgain = () => {
-    if (audioRef.current) {
-      audioRef.current.play().catch((e) => console.error('Audio play failed', e));
+    if (promptAudioRef.current) {
+        promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     }
   };
 
-  const handleAudioEnd = () => {
+  const handlePromptAudioEnd = () => {
+    if (wordAudioRef.current) {
+        wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
+    }
+  }
+
+  const handleWordAudioEnd = () => {
     setExerciseState('writing');
   };
 
@@ -320,9 +329,12 @@ export function ExerciseClient() {
             </div>
          )}
       </div>
-
-      {audioUri && (
-        <audio ref={audioRef} src={audioUri} onEnded={handleAudioEnd} hidden />
+      
+      {promptAudioUri && (
+        <audio ref={promptAudioRef} src={promptAudioUri} onEnded={handlePromptAudioEnd} hidden />
+      )}
+      {wordAudioUri && (
+        <audio ref={wordAudioRef} src={wordAudioUri} onEnded={handleWordAudioEnd} hidden />
       )}
     </div>
   );

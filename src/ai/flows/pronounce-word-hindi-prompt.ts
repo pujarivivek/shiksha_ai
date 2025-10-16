@@ -19,7 +19,8 @@ const PronounceWordHindiPromptInputSchema = z.object({
 export type PronounceWordHindiPromptInput = z.infer<typeof PronounceWordHindiPromptInputSchema>;
 
 const PronounceWordHindiPromptOutputSchema = z.object({
-  audioUri: z.string().describe('The audio URI of the pronounced word in WAV format.'),
+  wordAudioUri: z.string().describe('The audio URI of the pronounced word in WAV format.'),
+  promptAudioUri: z.string().describe('The audio URI of the Hindi prompt in WAV format.'),
   hindiPrompt: z.string().describe('The next instruction in Hindi.'),
 });
 export type PronounceWordHindiPromptOutput = z.infer<typeof PronounceWordHindiPromptOutputSchema>;
@@ -39,33 +40,61 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
   async input => {
     const {word} = input;
 
-    const generatedPrompt = `Hello, mujhe dhyan se suno aur likho '${word}'`;
+    const staticPrompt = `Hello, mujhe dhyan se suno aur likho`;
+    const fullPrompt = `${staticPrompt} '${word}'`;
 
-    // Pronounce the entire prompt using TTS.
-    const {media: wordAudio} = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      prompt: generatedPrompt,
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+    const [wordAudioResult, promptAudioResult] = await Promise.all([
+      // Generate audio for just the word
+      ai.generate({
+        model: googleAI.model('gemini-2.5-flash-preview-tts'),
+        prompt: word,
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-    });
+      }),
+      // Generate audio for the static part of the prompt
+      ai.generate({
+        model: googleAI.model('gemini-2.5-flash-preview-tts'),
+        prompt: staticPrompt,
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
+          },
+        },
+      }),
+    ]);
+    
+    const { media: wordAudio } = wordAudioResult;
+    const { media: promptAudio } = promptAudioResult;
 
     if (!wordAudio) {
       throw new Error('No audio returned for the word pronunciation.');
     }
+    if (!promptAudio) {
+      throw new Error('No audio returned for the prompt pronunciation.');
+    }
 
-    const audioBuffer = Buffer.from(
+    const wordAudioBuffer = Buffer.from(
       wordAudio.url.substring(wordAudio.url.indexOf(',') + 1),
       'base64'
     );
-    const audioUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
+    const wordAudioUri = 'data:audio/wav;base64,' + (await toWav(wordAudioBuffer));
 
-    return {audioUri, hindiPrompt: generatedPrompt};
+    const promptAudioBuffer = Buffer.from(
+      promptAudio.url.substring(promptAudio.url.indexOf(',') + 1),
+      'base64'
+    );
+    const promptAudioUri = 'data:audio/wav;base64,' + (await toWav(promptAudioBuffer));
+
+    return {wordAudioUri, promptAudioUri, hindiPrompt: fullPrompt};
   }
 );
 
