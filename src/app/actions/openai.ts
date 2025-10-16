@@ -18,36 +18,26 @@ export async function pronounceWordAndGenerateHindiPrompt(
   input: PronounceWordHindiPromptInput
 ): Promise<{
   wordAudioUri: string;
-  promptAudioUri: string;
+  promptAudioUri: string | null;
   hindiPrompt: string;
 }> {
   const { word } = PronounceWordHindiPromptInputSchema.parse(input);
 
-  const staticPrompt = `Hello, mujhe dhyan se suno aur likho`;
-  const fullPrompt = `${staticPrompt} '${word}'`;
-
-  const [wordAudioResponse, promptAudioResponse] = await Promise.all([
-    openai.audio.speech.create({
-      model: 'tts-1',
-      voice: 'alloy',
-      input: word,
-    }),
-    openai.audio.speech.create({
-      model: 'tts-1',
-      voice: 'alloy',
-      input: staticPrompt,
-    }),
-  ]);
+  const wordAudioResponse = await openai.audio.speech.create({
+    model: 'tts-1',
+    voice: 'alloy',
+    input: word,
+    speed: 0.85,
+  });
 
   const wordAudioBuffer = Buffer.from(await wordAudioResponse.arrayBuffer());
-  const promptAudioBuffer = Buffer.from(await promptAudioResponse.arrayBuffer());
 
   return {
-    wordAudioUri: `data:audio/mpeg;base64,${wordAudioBuffer.toString('base64')}`,
-    promptAudioUri: `data:audio/mpeg;base64,${promptAudioBuffer.toString(
+    wordAudioUri: `data:audio/mpeg;base64,${wordAudioBuffer.toString(
       'base64'
     )}`,
-    hindiPrompt: fullPrompt,
+    promptAudioUri: null, // No longer generating separate prompt audio
+    hindiPrompt: 'Listen and write the word.', // Simplified prompt
   };
 }
 
@@ -91,7 +81,7 @@ You must always respond with a valid JSON object. The JSON object MUST conform t
 ${JSON.stringify(AnalyzeHandwritingAndProvideFeedbackOutputSchema)}
 
 Your responsibilities are:
-1.  **Determine Accuracy**: Set the 'isCorrect' field to true if the handwriting exactly matches the target word, otherwise set it to false. This field is mandatory.
+1.  **Determine Accuracy**: You MUST set the 'isCorrect' field to true if the handwriting exactly matches the target word, otherwise set it to false. This field is mandatory.
 2.  **Provide Feedback**: Write encouraging feedback for the child in Hindi in the 'feedback' field.
 3.  **Provide Correction**: If the handwriting is incorrect, provide the correct spelling in the 'correctWord' field.
 

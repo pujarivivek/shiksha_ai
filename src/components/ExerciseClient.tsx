@@ -117,13 +117,17 @@ export function ExerciseClient() {
   }, [exerciseState, currentWord, loadWord]);
 
   useEffect(() => {
-    if (exerciseState === 'listening' && promptAudioRef.current && promptAudioUri) {
+    if (exerciseState === 'listening' && wordAudioRef.current && wordAudioUri) {
+      wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
+    } else if (exerciseState === 'listening' && promptAudioRef.current && promptAudioUri) {
       promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     }
-  }, [exerciseState, promptAudioUri]);
+  }, [exerciseState, promptAudioUri, wordAudioUri]);
 
   const handleListenAgain = () => {
-    if (promptAudioRef.current) {
+    if (wordAudioRef.current) {
+        wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
+    } else if (promptAudioRef.current) {
         promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     }
   };
@@ -277,8 +281,8 @@ export function ExerciseClient() {
         {exerciseState === 'loading' && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
         {(exerciseState === 'listening' || exerciseState === 'writing') && currentWord && (
           <div className="flex flex-col items-center gap-8">
-            <h1 className="text-3xl font-bold">Write what you listen to</h1>
-            <p className="font-headline text-2xl text-muted-foreground">{hindiPrompt}</p>
+            <h1 className="text-3xl font-bold">{hindiPrompt}</h1>
+            <p className="font-headline text-8xl text-muted-foreground">{currentWord.word}</p>
             <Button variant="ghost" size="icon" onClick={handleListenAgain} className="h-20 w-20">
               <Volume2 className="h-12 w-12 text-primary" />
             </Button>
