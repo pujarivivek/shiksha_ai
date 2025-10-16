@@ -39,10 +39,12 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
   async input => {
     const {word} = input;
 
-    // Pronounce the word using TTS.
+    const generatedPrompt = `Hello, mujhe dhyan se suno aur likho '${word}'`;
+
+    // Pronounce the entire prompt using TTS.
     const {media: wordAudio} = await ai.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      prompt: word,
+      prompt: generatedPrompt,
       config: {
         responseModalities: ['AUDIO'],
         speechConfig: {
@@ -63,12 +65,7 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
     );
     const audioUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
 
-    // Generate the next instruction in Hindi.
-    const {text: hindiPrompt} = await ai.generate({
-      prompt: `Generate a short, encouraging instruction in Hindi for a child to start writing the word they just heard. The prompt should be in this format: "Hello, mujhe dhyan se suno aur likho '${word}'".`,
-    });
-
-    return {audioUri, hindiPrompt: hindiPrompt!};
+    return {audioUri, hindiPrompt: generatedPrompt};
   }
 );
 
