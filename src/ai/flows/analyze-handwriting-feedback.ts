@@ -24,9 +24,14 @@ export type AnalyzeHandwritingAndProvideFeedbackInput = z.infer<
 >;
 
 const AnalyzeHandwritingAndProvideFeedbackOutputSchema = z.object({
-  isCorrect: z.boolean().describe('Whether the handwriting matches the target word.'),
+  isCorrect: z
+    .boolean()
+    .describe('Whether the handwriting matches the target word.'),
   feedback: z.string().describe('Feedback for the user in Hindi.'),
-  correctWord: z.string().optional().describe('The correct spelling of the word, if needed.'),
+  correctWord: z
+    .string()
+    .optional()
+    .describe('The correct spelling of the word, if needed.'),
 });
 export type AnalyzeHandwritingAndProvideFeedbackOutput = z.infer<
   typeof AnalyzeHandwritingAndProvideFeedbackOutputSchema
@@ -62,12 +67,7 @@ Analyze the handwriting and provide feedback in Hindi, along with the correct wo
 
 Ensure that the feedback is encouraging and supportive to help the child learn.
 
-Output format: 
-{
-  "isCorrect": boolean,
-  "feedback": string, // Feedback in Hindi
-  "correctWord": string? // Only include if the word is incorrect
-}
+Output only a valid JSON object matching the output schema.
 `,
 });
 

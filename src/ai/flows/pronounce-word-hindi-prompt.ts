@@ -9,26 +9,61 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import wav from 'wav';
 
 const PronounceWordHindiPromptInputSchema = z.object({
   word: z.string().describe('The word to pronounce and use in the prompt.'),
 });
-export type PronounceWordHindiPromptInput = z.infer<typeof PronounceWordHindiPromptInputSchema>;
+export type PronounceWordHindiPromptInput = z.infer<
+  typeof PronounceWordHindiPromptInputSchema
+>;
 
 const PronounceWordHindiPromptOutputSchema = z.object({
-  wordAudioUri: z.string().describe('The audio URI of the pronounced word in WAV format.'),
-  promptAudioUri: z.string().describe('The audio URI of the Hindi prompt in WAV format.'),
+  wordAudioUri: z
+    .string()
+    .describe('The audio URI of the pronounced word in WAV format.'),
+  promptAudioUri: z
+    .string()
+    .describe('The audio URI of the Hindi prompt in WAV format.'),
   hindiPrompt: z.string().describe('The next instruction in Hindi.'),
 });
-export type PronounceWordHindiPromptOutput = z.infer<typeof PronounceWordHindiPromptOutputSchema>;
+export type PronounceWordHindiPromptOutput = z.infer<
+  typeof PronounceWordHindiPromptOutputSchema
+>;
 
 export async function pronounceWordAndGenerateHindiPrompt(
   input: PronounceWordHindiPromptInput
 ): Promise<PronounceWordHindiPromptOutput> {
   return pronounceWordHindiPromptFlow(input);
+}
+
+async function toWav(
+  pcmData: Buffer,
+  channels = 1,
+  rate = 24000,
+  sampleWidth = 2
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const writer = new wav.Writer({
+      channels,
+      sampleRate: rate,
+      bitDepth: sampleWidth * 8,
+    });
+
+    let bufs = [] as any[];
+    writer.on('error', reject);
+    writer.on('data', function (d) {
+      bufs.push(d);
+    });
+    writer.on('end', function () {
+      resolve(Buffer.concat(bufs).toString('base64'));
+    });
+
+    writer.write(pcmData);
+    writer.end();
+  });
 }
 
 const pronounceWordHindiPromptFlow = ai.defineFlow(
@@ -50,11 +85,6 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
         prompt: word,
         config: {
           responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Algenib' },
-            },
-          },
         },
       }),
       // Generate audio for the static part of the prompt
@@ -63,17 +93,12 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
         prompt: staticPrompt,
         config: {
           responseModalities: ['AUDIO'],
-           speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Algenib' },
-            },
-          },
         },
       }),
     ]);
-    
-    const { media: wordAudio } = wordAudioResult;
-    const { media: promptAudio } = promptAudioResult;
+
+    const {media: wordAudio} = wordAudioResult;
+    const {media: promptAudio} = promptAudioResult;
 
     if (!wordAudio) {
       throw new Error('No audio returned for the word pronunciation.');
@@ -86,41 +111,16 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
       wordAudio.url.substring(wordAudio.url.indexOf(',') + 1),
       'base64'
     );
-    const wordAudioUri = 'data:audio/wav;base64,' + (await toWav(wordAudioBuffer));
-
     const promptAudioBuffer = Buffer.from(
       promptAudio.url.substring(promptAudio.url.indexOf(',') + 1),
       'base64'
     );
-    const promptAudioUri = 'data:audio/wav;base64,' + (await toWav(promptAudioBuffer));
 
-    return {wordAudioUri, promptAudioUri, hindiPrompt: fullPrompt};
+    return {
+      wordAudioUri: 'data:audio/wav;base64,' + (await toWav(wordAudioBuffer)),
+      promptAudioUri:
+        'data:audio/wav;base64,' + (await toWav(promptAudioBuffer)),
+      hindiPrompt: fullPrompt,
+    };
   }
 );
-
-async function toWav(
-  pcmData: Buffer,
-  channels = 1,
-  rate = 24000,
-  sampleWidth = 2
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
-      channels,
-      sampleRate: rate,
-      bitDepth: sampleWidth * 8,
-    });
-
-    const bufs: any[] = [];
-    writer.on('error', reject);
-    writer.on('data', function (d) {
-      bufs.push(d);
-    });
-    writer.on('end', function () {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
-
-    writer.write(pcmData);
-    writer.end();
-  });
-}

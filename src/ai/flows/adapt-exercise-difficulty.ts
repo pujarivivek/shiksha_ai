@@ -64,12 +64,8 @@ const prompt = ai.definePrompt({
   If the performance score is low (e.g., below 0.4), decrease the difficulty.
   Otherwise, maintain the current difficulty.
 
-  Output the new difficulty level and your reasoning in Hindi.
-
-  {
-    "newDifficulty": <new difficulty level>,
-    "reasoning": <reasoning in Hindi>
-  }`,
+  Output only a valid JSON object matching the output schema.
+  `,
 });
 
 const adaptExerciseDifficultyFlow = ai.defineFlow(
