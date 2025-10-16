@@ -24,7 +24,7 @@ export async function pronounceWordAndGenerateHindiPrompt(
   const { word } = PronounceWordHindiPromptInputSchema.parse(input);
 
   const wordAudioResponse = await openai.audio.speech.create({
-    model: 'tts-1',
+    model: 'tts-1-hd',
     voice: 'alloy',
     input: word,
     speed: 0.75, // Slowed down the speed
@@ -70,7 +70,7 @@ export async function analyzeHandwritingAndProvideFeedback(
     AnalyzeHandwritingAndProvideFeedbackInputSchema.parse(input);
 
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-4o-mini',
     response_format: { type: 'json_object' },
     messages: [
       {
@@ -156,7 +156,7 @@ export async function adaptExerciseDifficulty(
     AdaptExerciseDifficultyInputSchema.parse(input);
 
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-4o-mini',
     response_format: { type: 'json_object' },
     messages: [
       {
