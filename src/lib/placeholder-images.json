@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "writing-exercise",
+      "description": "A child practicing writing on a tablet.",
+      "imageUrl": "https://picsum.photos/seed/101/600/400",
+      "imageHint": "child writing"
+    }
+  ]
 }
