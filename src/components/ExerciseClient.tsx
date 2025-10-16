@@ -275,7 +275,7 @@ export function ExerciseClient() {
         {exerciseState === 'loading' && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
         {(exerciseState === 'listening' || exerciseState === 'writing') && currentWord && (
           <div className="flex flex-col items-center gap-8">
-            <h1 className="text-3xl font-bold">जो सुनो वो लिखो</h1>
+            <h1 className="text-3xl font-bold">Write what you listen to</h1>
             <p className="font-headline text-2xl text-muted-foreground">{hindiPrompt}</p>
             <Button variant="ghost" size="icon" onClick={handleListenAgain} className="h-20 w-20">
               <Volume2 className="h-12 w-12 text-primary" />

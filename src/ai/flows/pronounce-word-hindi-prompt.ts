@@ -50,6 +50,11 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
         prompt: word,
         config: {
           responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
+          },
         },
       }),
       // Generate audio for the static part of the prompt
@@ -58,6 +63,11 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
         prompt: staticPrompt,
         config: {
           responseModalities: ['AUDIO'],
+           speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
+          },
         },
       }),
     ]);
