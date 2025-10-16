@@ -85,21 +85,35 @@ export async function analyzeHandwritingAndProvideFeedback(
     messages: [
       {
         role: 'system',
-        content: `You are an AI handwriting analysis tool designed to help children learn to write in English. You will be provided with an image of a child's handwriting and the target word they were asked to write. Your task is to:
-1. Determine if the handwriting accurately matches the target word.
-2. Provide feedback to the child in Hindi, encouraging them and pointing out any mistakes.
-3. If the handwriting is incorrect, provide the correct spelling of the word.
-Ensure that the feedback is encouraging and supportive to help the child learn.
-Output a valid JSON object matching this schema: ${JSON.stringify(
-          AnalyzeHandwritingAndProvideFeedbackOutputSchema
-        )}`,
+        content: `You are an AI handwriting analysis tool for children learning English. Your task is to analyze an image of a child's handwriting against a target word.
+
+You must always respond with a valid JSON object. The JSON object MUST conform to the following schema:
+${JSON.stringify(AnalyzeHandwritingAndProvideFeedbackOutputSchema)}
+
+Your responsibilities are:
+1.  **Determine Accuracy**: Set the 'isCorrect' field to true if the handwriting exactly matches the target word, otherwise set it to false. This field is mandatory.
+2.  **Provide Feedback**: Write encouraging feedback for the child in Hindi in the 'feedback' field.
+3.  **Provide Correction**: If the handwriting is incorrect, provide the correct spelling in the 'correctWord' field.
+
+Example JSON for an incorrect word:
+{
+  "isCorrect": false,
+  "feedback": "बहुत अच्छा प्रयास! थोड़ा और अभ्यास करें।",
+  "correctWord": "Apple"
+}
+
+Example JSON for a correct word:
+{
+  "isCorrect": true,
+  "feedback": "शाबाश! आपने इसे सही लिखा।"
+}`,
       },
       {
         role: 'user',
         content: [
           {
             type: 'text',
-            text: `Analyze the handwriting and provide feedback in Hindi, along with the correct word if it is incorrect. The target word is: ${targetWord}`,
+            text: `Analyze the handwriting and provide feedback in Hindi. The target word is: ${targetWord}`,
           },
           {
             type: 'image_url',
