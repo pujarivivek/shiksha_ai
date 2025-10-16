@@ -23,32 +23,11 @@ export async function pronounceWordAndGenerateHindiPrompt(
 }> {
   const { word } = PronounceWordHindiPromptInputSchema.parse(input);
 
-  // 1. Get Hinglish phonetic spelling from GPT-4o-mini
-  const phoneticResponse = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [
-      {
-        role: 'system',
-        content:
-          'You are a linguistic assistant. For the given English word, provide a simple, phonetic spelling in Hinglish (Romanized Hindi) that captures an Indian accent pronunciation. Output only the phonetic spelling.',
-      },
-      {
-        role: 'user',
-        content: word,
-      },
-    ],
-    max_tokens: 10,
-  });
-
-  const phoneticSpelling =
-    phoneticResponse.choices[0].message.content?.trim() ?? word;
-
-  // 2. Generate audio from the phonetic spelling
   const wordAudioResponse = await openai.audio.speech.create({
-    model: 'gpt-4o-mini-tts',
+    model: 'tts-1-hd',
     voice: 'shimmer',
-    input: phoneticSpelling,
-    speed: 0.85, // Adjust speed as needed
+    input: word,
+    speed: 0.85,
   });
 
   const wordAudioBuffer = Buffer.from(await wordAudioResponse.arrayBuffer());
