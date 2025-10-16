@@ -15,9 +15,11 @@ import {
   RefreshCw,
   Home,
 } from 'lucide-react';
-import { pronounceWordAndGenerateHindiPrompt } from '@/ai/flows/pronounce-word-hindi-prompt';
-import { analyzeHandwritingAndProvideFeedback } from '@/ai/flows/analyze-handwriting-feedback';
-import { adaptExerciseDifficulty } from '@/ai/flows/adapt-exercise-difficulty';
+import {
+  pronounceWordAndGenerateHindiPrompt,
+  analyzeHandwritingAndProvideFeedback,
+  adaptExerciseDifficulty,
+} from '@/app/actions/openai';
 import { Progress } from './ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
