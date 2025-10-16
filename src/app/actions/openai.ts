@@ -23,11 +23,32 @@ export async function pronounceWordAndGenerateHindiPrompt(
 }> {
   const { word } = PronounceWordHindiPromptInputSchema.parse(input);
 
+  // 1. Get Hinglish phonetic spelling from GPT-4o-mini
+  const phoneticResponse = await openai.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are a linguistic assistant. For the given English word, provide a simple, phonetic spelling in Hinglish (Romanized Hindi) that captures an Indian accent pronunciation. Output only the phonetic spelling.',
+      },
+      {
+        role: 'user',
+        content: word,
+      },
+    ],
+    max_tokens: 10,
+  });
+
+  const phoneticSpelling =
+    phoneticResponse.choices[0].message.content?.trim() ?? word;
+
+  // 2. Generate audio from the phonetic spelling
   const wordAudioResponse = await openai.audio.speech.create({
-    model: 'tts-1-hd',
-    voice: 'alloy',
-    input: word,
-    speed: 0.75, // Slowed down the speed
+    model: 'gpt-4o-mini-tts',
+    voice: 'shimmer',
+    input: phoneticSpelling,
+    speed: 0.85, // Adjust speed as needed
   });
 
   const wordAudioBuffer = Buffer.from(await wordAudioResponse.arrayBuffer());
@@ -36,8 +57,8 @@ export async function pronounceWordAndGenerateHindiPrompt(
     wordAudioUri: `data:audio/mpeg;base64,${wordAudioBuffer.toString(
       'base64'
     )}`,
-    promptAudioUri: null, // No longer generating separate prompt audio
-    hindiPrompt: 'Listen and write the word.', // Simplified prompt
+    promptAudioUri: null,
+    hindiPrompt: 'Listen and write the word.',
   };
 }
 
