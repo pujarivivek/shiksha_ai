@@ -4,17 +4,16 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { words, Word } from '@/lib/words';
 import { HandwritingCanvas } from './HandwritingCanvas';
 import { Button } from './ui/button';
-import { Card, CardContent } from './ui/card';
 import {
   Loader2,
   Volume2,
   ArrowRight,
   Check,
-  X,
   Sparkles,
   Rabbit,
   Turtle,
   RefreshCw,
+  Home,
 } from 'lucide-react';
 import { pronounceWordAndGenerateHindiPrompt } from '@/ai/flows/pronounce-word-hindi-prompt';
 import { analyzeHandwritingAndProvideFeedback } from '@/ai/flows/analyze-handwriting-feedback';
@@ -22,6 +21,7 @@ import { adaptExerciseDifficulty } from '@/ai/flows/adapt-exercise-difficulty';
 import { Progress } from './ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 type ExerciseState =
   | 'loading'
@@ -30,7 +30,9 @@ type ExerciseState =
   | 'writing'
   | 'checking'
   | 'feedback'
+  | 'retry'
   | 'finished';
+  
 type Feedback = {
   isCorrect: boolean;
   feedback: string;
@@ -137,8 +139,12 @@ export function ExerciseClient() {
         targetWord: currentWord.word,
       });
       setFeedback(result);
-      setPerformanceHistory((prev) => [...prev, result.isCorrect]);
-      setExerciseState('feedback');
+      if (result.isCorrect) {
+        setPerformanceHistory((prev) => [...prev, true]);
+        setExerciseState('feedback');
+      } else {
+        setExerciseState('retry');
+      }
     } catch (error) {
       console.error('Error checking handwriting:', error);
       toast({
@@ -150,9 +156,18 @@ export function ExerciseClient() {
     }
   };
 
+  const handleTryAgain = () => {
+    setFeedback(null);
+    clearCanvas();
+    setExerciseState('writing');
+  };
+
   const handleNext = async () => {
     setFeedback(null);
     clearCanvas();
+     if (!feedback?.isCorrect) {
+      setPerformanceHistory((prev) => [...prev, false]);
+    }
 
     if (currentWordIndex < sessionWords.length - 1) {
       const nextIndex = currentWordIndex + 1;
@@ -211,8 +226,7 @@ export function ExerciseClient() {
     if (canvas) {
       const context = canvas.getContext('2d');
       if (context) {
-        const scale = window.devicePixelRatio || 1;
-        context.clearRect(0, 0, canvas.width / scale, canvas.height / scale);
+        context.clearRect(0, 0, canvas.width, canvas.height);
         setIsCanvasEmpty(true);
       }
     }
@@ -222,112 +236,91 @@ export function ExerciseClient() {
     sessionWords.length > 0
       ? ((currentWordIndex + 1) / sessionWords.length) * 100
       : 0;
-  
-  const cardContent = () => {
-    switch (exerciseState) {
-        case 'loading':
-            return <Loader2 className="h-16 w-16 animate-spin text-primary" />;
-
-        case 'listening':
-        case 'writing':
-            return currentWord && (
-                <>
-                  <div className="text-center">
-                    {currentWord.difficulty < 3 ? (
-                      <h2 className="mb-4 text-center font-headline text-5xl font-bold md:text-7xl h-[88px] flex items-center">{currentWord.word}</h2>
-                    ) : (
-                      <div className="mb-4 flex h-[88px] items-center justify-center">
-                        <p className="text-2xl text-muted-foreground">Listen carefully...</p>
-                      </div>
-                    )}
-                    <Button variant="ghost" size="icon" onClick={handleListenAgain}>
-                      <Volume2 className="h-8 w-8 text-primary" />
-                    </Button>
-                  </div>
-                  
-                  <p className="font-headline text-xl text-muted-foreground">{hindiPrompt}</p>
-
-                  <HandwritingCanvas
-                    canvasRef={canvasRef}
-                    onDrawingChange={setIsCanvasEmpty}
-                    width={700}
-                    height={250}
-                    className="max-w-full"
-                  />
-                  
-                  <Button onClick={handleCheck} disabled={isCanvasEmpty || exerciseState !== 'writing'} size="lg" className="w-64">
-                    Check my writing <Check className="ml-2" />
-                  </Button>
-                </>
-            );
-
-        case 'checking':
-            return (
-                <div className="flex flex-col items-center gap-4">
-                  <Loader2 className="h-16 w-16 animate-spin text-primary" />
-                  <p className="font-headline text-2xl text-muted-foreground">Checking your work...</p>
-                </div>
-            );
-
-        case 'feedback':
-            return feedback && (
-                <div className="flex flex-col items-center gap-4 text-center">
-                    {feedback.isCorrect ? (
-                      <div className="rounded-full bg-green-100 p-4">
-                        <Check className="h-24 w-24 text-green-500" />
-                      </div>
-                    ) : (
-                        <div className="rounded-full bg-red-100 p-4">
-                            <X className="h-24 w-24 text-red-500" />
-                        </div>
-                    )}
-                  <p className="font-headline text-3xl">{feedback.feedback}</p>
-                  {!feedback.isCorrect && feedback.correctWord && (
-                    <div className="flex items-center gap-4">
-                        <p className="text-2xl text-muted-foreground">The correct word is:</p>
-                        <p className="rounded-lg bg-accent/20 p-4 font-headline text-4xl font-bold">{feedback.correctWord}</p>
-                    </div>
-                  )}
-                  <Button onClick={handleNext} size="lg" className="mt-4 w-64">
-                    Next <ArrowRight className="ml-2" />
-                  </Button>
-                </div>
-            );
-        
-        case 'finished':
-            return (
-                <div className="flex flex-col items-center gap-4 text-center">
-                    <Sparkles className="h-24 w-24 text-accent" />
-                    <h2 className="font-headline text-4xl font-bold">Congratulations!</h2>
-                    <p className="text-xl text-muted-foreground">You have completed all the exercises.</p>
-                    <Button onClick={() => setDifficulty(1)} size="lg" className="mt-4 w-64">
-                        Start Over <RefreshCw className="ml-2" />
-                    </Button>
-                </div>
-            );
-
-        default:
-            return null;
-    }
-  }
-
 
   return (
-    <div className="container mx-auto flex flex-col items-center px-4 py-8 md:px-6">
-      {exerciseState !== 'loading' && exerciseState !== 'finished' && sessionWords.length > 0 && (
-        <div className="mb-4 w-full max-w-4xl">
-          <Progress value={progressValue} className="w-full" />
-          <p className="mt-2 text-center text-sm text-muted-foreground">
-            Word {currentWordIndex + 1} of {sessionWords.length}
-          </p>
-        </div>
-      )}
+    <div className="flex h-screen w-screen">
+       <Link href="/" className="absolute left-4 top-4 z-10">
+          <Button variant="ghost" size="icon">
+            <Home className="h-6 w-6" />
+          </Button>
+        </Link>
+        {exerciseState !== 'loading' && exerciseState !== 'finished' && sessionWords.length > 0 && (
+          <div className="absolute left-1/2 top-4 w-1/4 -translate-x-1/2">
+            <Progress value={progressValue} className="w-full" />
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Word {currentWordIndex + 1} of {sessionWords.length}
+            </p>
+          </div>
+        )}
 
-      <Card className="w-full max-w-4xl">
-        <CardContent className={cn("flex flex-col items-center justify-center gap-6 p-4 md:p-8 min-h-[600px] transition-opacity duration-300", exerciseState === 'loading' && 'opacity-50')}>
-          {cardContent()}
-        </CardContent>
-      </Card>
+      <div className="flex w-1/2 flex-col items-center justify-center bg-white p-8">
+        <HandwritingCanvas
+          canvasRef={canvasRef}
+          onDrawingChange={setIsCanvasEmpty}
+          width={500}
+          height={300}
+          className="max-w-full"
+        />
+      </div>
+      <div className={cn("flex w-1/2 flex-col items-center justify-center bg-blue-50 p-8 text-center transition-opacity duration-300", exerciseState === 'loading' && 'opacity-50')}>
+        {exerciseState === 'loading' && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
+        {(exerciseState === 'listening' || exerciseState === 'writing') && currentWord && (
+          <div className="flex flex-col items-center gap-8">
+            <h1 className="text-3xl font-bold">जो सुनो वो लिखो</h1>
+            <p className="font-headline text-2xl text-muted-foreground">{hindiPrompt}</p>
+            <Button variant="ghost" size="icon" onClick={handleListenAgain} className="h-20 w-20">
+              <Volume2 className="h-12 w-12 text-primary" />
+            </Button>
+            {exerciseState === 'writing' && (
+              <Button onClick={handleCheck} disabled={isCanvasEmpty} size="lg" className="mt-8 w-64">
+                Check my writing <Check className="ml-2" />
+              </Button>
+            )}
+          </div>
+        )}
+        {exerciseState === 'checking' && (
+           <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-16 w-16 animate-spin text-primary" />
+              <p className="font-headline text-2xl text-muted-foreground">Checking your work...</p>
+            </div>
+        )}
+        {exerciseState === 'feedback' && feedback?.isCorrect && (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="rounded-full bg-green-100 p-4">
+                <Check className="h-24 w-24 text-green-500" />
+            </div>
+            <p className="font-headline text-4xl font-bold">{feedback.feedback}</p>
+             <Button onClick={handleNext} size="lg" className="mt-4 w-64">
+                Next <ArrowRight className="ml-2" />
+              </Button>
+          </div>
+        )}
+        {exerciseState === 'retry' && feedback && !feedback.isCorrect && (
+           <div className="flex flex-col items-center gap-4 text-center">
+              <p className="font-headline text-3xl">{feedback.feedback}</p>
+              <p className="text-2xl text-muted-foreground">This is how you write it:</p>
+              <p className="rounded-lg bg-accent/20 p-4 font-headline text-6xl font-bold">{feedback.correctWord}</p>
+              <p className="text-2xl text-muted-foreground">Now you try again!</p>
+              <Button onClick={handleTryAgain} size="lg" className="mt-4 w-64">
+                Try Again <RefreshCw className="ml-2" />
+              </Button>
+              <Button onClick={handleNext} variant="outline" size="lg" className="mt-4 w-64">
+                Skip <ArrowRight className="ml-2" />
+              </Button>
+           </div>
+        )}
+         {exerciseState === 'finished' && (
+            <div className="flex flex-col items-center gap-4 text-center">
+                <Sparkles className="h-24 w-24 text-accent" />
+                <h2 className="font-headline text-4xl font-bold">Congratulations!</h2>
+                <p className="text-xl text-muted-foreground">You have completed all the exercises.</p>
+                <Button onClick={() => setDifficulty(1)} size="lg" className="mt-4 w-64">
+                    Start Over <RefreshCw className="ml-2" />
+                </Button>
+            </div>
+         )}
+      </div>
+
       {audioUri && (
         <audio ref={audioRef} src={audioUri} onEnded={handleAudioEnd} hidden />
       )}

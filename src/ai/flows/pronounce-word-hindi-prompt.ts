@@ -20,7 +20,7 @@ export type PronounceWordHindiPromptInput = z.infer<typeof PronounceWordHindiPro
 
 const PronounceWordHindiPromptOutputSchema = z.object({
   audioUri: z.string().describe('The audio URI of the pronounced word in WAV format.'),
-  hindiPrompt: z.string().describe('The next instruction in Hindi (e.g. \'Ab likho!\').'),
+  hindiPrompt: z.string().describe('The next instruction in Hindi.'),
 });
 export type PronounceWordHindiPromptOutput = z.infer<typeof PronounceWordHindiPromptOutputSchema>;
 
@@ -45,6 +45,11 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
       prompt: word,
       config: {
         responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+          },
+        },
       },
     });
 
@@ -60,7 +65,7 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
 
     // Generate the next instruction in Hindi.
     const {text: hindiPrompt} = await ai.generate({
-      prompt: `Generate a short, encouraging instruction in Hindi for a child to start writing the word they just heard. For example, for the word "${word}", you could say "अब "${word}" लिखो!"`,
+      prompt: `Generate a short, encouraging instruction in Hindi for a child to start writing the word they just heard. The prompt should be in this format: "Hello, mujhe dhyan se suno aur likho '${word}'".`,
     });
 
     return {audioUri, hindiPrompt: hindiPrompt!};

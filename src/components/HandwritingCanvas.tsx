@@ -39,7 +39,7 @@ export function HandwritingCanvas({
     context.scale(scale, scale);
     context.lineCap = 'round';
     context.strokeStyle = '#2c3e50';
-    context.lineWidth = 8;
+    context.lineWidth = 12; // Made pen thicker
     contextRef.current = context;
   }, [width, height]);
 
@@ -80,11 +80,12 @@ export function HandwritingCanvas({
     const canvas = canvasRef.current;
     const context = contextRef.current;
     if (canvas && context) {
+      const scale = window.devicePixelRatio || 1;
       context.clearRect(
         0,
         0,
-        canvas.width / (window.devicePixelRatio || 1),
-        canvas.height / (window.devicePixelRatio || 1)
+        canvas.width / scale,
+        canvas.height / scale
       );
       onDrawingChange(true);
     }
@@ -98,16 +99,16 @@ export function HandwritingCanvas({
         onPointerUp={finishDrawing}
         onPointerOut={finishDrawing}
         onPointerMove={draw}
-        className="touch-none cursor-crosshair rounded-lg border-2 border-dashed border-gray-300 bg-white shadow-inner"
+        className="touch-none cursor-crosshair rounded-lg border-4 border-dashed border-gray-300 bg-white shadow-inner"
       />
       <Button
         variant="outline"
         size="icon"
         onClick={clearCanvas}
-        className="absolute right-4 top-4 bg-white/80 hover:bg-white"
+        className="absolute right-4 top-4 h-12 w-12 rounded-full bg-white/80 hover:bg-white"
         aria-label="Clear canvas"
       >
-        <Eraser className="h-5 w-5" />
+        <Eraser className="h-6 w-6" />
       </Button>
     </div>
   );
