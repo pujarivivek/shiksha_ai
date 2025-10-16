@@ -27,7 +27,7 @@ export async function pronounceWordAndGenerateHindiPrompt(
     model: 'tts-1',
     voice: 'alloy',
     input: word,
-    speed: 0.85,
+    speed: 0.75, // Slowed down the speed
   });
 
   const wordAudioBuffer = Buffer.from(await wordAudioResponse.arrayBuffer());

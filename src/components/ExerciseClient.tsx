@@ -34,7 +34,7 @@ type ExerciseState =
   | 'feedback'
   | 'retry'
   | 'finished';
-  
+
 type Feedback = {
   isCorrect: boolean;
   feedback: string;
@@ -59,6 +59,7 @@ export function ExerciseClient() {
   const promptAudioRef = useRef<HTMLAudioElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
+  const playCountRef = useRef(0);
 
   const getWordsForDifficulty = useCallback((level: number) => {
     const availableWords = words.filter((w) => w.difficulty === level);
@@ -118,6 +119,7 @@ export function ExerciseClient() {
 
   useEffect(() => {
     if (exerciseState === 'listening' && wordAudioRef.current && wordAudioUri) {
+      playCountRef.current = 0; // Reset play count
       wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     } else if (exerciseState === 'listening' && promptAudioRef.current && promptAudioUri) {
       promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
@@ -126,6 +128,7 @@ export function ExerciseClient() {
 
   const handleListenAgain = () => {
     if (wordAudioRef.current) {
+        playCountRef.current = 0; // Reset play count
         wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     } else if (promptAudioRef.current) {
         promptAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
@@ -134,12 +137,22 @@ export function ExerciseClient() {
 
   const handlePromptAudioEnd = () => {
     if (wordAudioRef.current) {
+        playCountRef.current = 0; // Reset play count
         wordAudioRef.current.play().catch((e) => console.error('Audio play failed', e));
     }
   }
 
   const handleWordAudioEnd = () => {
-    setExerciseState('writing');
+    playCountRef.current += 1;
+    if (playCountRef.current < 2) {
+      // Play again after a short delay
+      setTimeout(() => {
+        wordAudioRef.current?.play().catch((e) => console.error('Audio play failed on second attempt', e));
+      }, 750); // 750ms delay
+    } else {
+      // After playing twice, move to writing state
+      setExerciseState('writing');
+    }
   };
 
   const handleCheck = async () => {
@@ -282,7 +295,7 @@ export function ExerciseClient() {
         {(exerciseState === 'listening' || exerciseState === 'writing') && currentWord && (
           <div className="flex flex-col items-center gap-8">
             <h1 className="text-3xl font-bold">{hindiPrompt}</h1>
-            <p className="font-headline text-8xl text-muted-foreground">{currentWord.word}</p>
+            {/* The word is intentionally not displayed to encourage listening */}
             <Button variant="ghost" size="icon" onClick={handleListenAgain} className="h-20 w-20">
               <Volume2 className="h-12 w-12 text-primary" />
             </Button>
