@@ -42,15 +42,10 @@ const pronounceWordHindiPromptFlow = ai.defineFlow(
     // Pronounce the word using TTS.
     const {media: wordAudio} = await ai.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
+      prompt: word,
       config: {
         responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {voiceName: 'Algenib'},
-          },
-        },
       },
-      prompt: word,
     });
 
     if (!wordAudio) {
