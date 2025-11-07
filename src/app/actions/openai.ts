@@ -27,7 +27,7 @@ export async function pronounceWordAndGenerateHindiPrompt(
     model: 'tts-1-hd',
     voice: 'shimmer',
     input: word,
-    speed: 0.85,
+    speed: 0.70,
   });
 
   const wordAudioBuffer = Buffer.from(await wordAudioResponse.arrayBuffer());
